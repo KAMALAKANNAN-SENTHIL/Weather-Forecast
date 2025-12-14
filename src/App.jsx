@@ -52,10 +52,10 @@ const WeatherDetails = ({ icon, temp, city, country, lat, lon, humidity, wind })
 };
 
 function App() {
-  const [icon, setIcon] = useState(snowIcon);
+  const [icon, setIcon] = useState(clearIcon);
   const [temp, setTemp] = useState(0);
-  const [city, setCity] = useState('Chennai');
-  const [country, setCountry] = useState('India');
+  const [city, setCity] = useState('');
+  const [country, setCountry] = useState('');
   const [lat, setLat] = useState(0);
   const [lon, setLon] = useState(0);
   const [humidity, setHumidity] = useState(0);
@@ -86,16 +86,19 @@ function App() {
 
   const search = async () => {
     setLoading(true);
-    let api_key = "custom_api";
-    let url = `https://api.openweathermap.org/data/2.5/weather?q=${text}&appid=${api_key}&units=metric`;
+    setError(null);
+    setCityNotFound(false);
+
+    const api_key = "f00a179a627b7fe41a40cb385a16db06";
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${text}&appid=${api_key}&units=metric`;
 
     try {
-      let res = await fetch(url);
-      let data = await res.json();
+      const res = await fetch(url);
+      const data = await res.json();
+      console.log("Weather API response:", data);
 
-      if (data.cod === '404') {
+      if (data.cod === 404) {
         setCityNotFound(true);
-        setLoading(false);
         return;
       }
 
@@ -105,15 +108,11 @@ function App() {
       setLon(data.coord.lon);
       setCity(data.name);
       setCountry(data.sys.country);
-      setTemp(Math.floor(data.main.temp));
+      setTemp(Math.round(data.main.temp));
+      setIcon(weatherIconMap[data.weather[0].icon] || clearIcon);
 
-      const weatherIconCode = data.weather[0].icon;
-      setIcon(weatherIconMap[weatherIconCode] || clearIcon);
-
-      setCityNotFound(false);
-      setError(null);
     } catch (err) {
-      console.error("Error:", err.message);
+      console.error("Error fetching weather:", err);
       setError("Something went wrong.");
     } finally {
       setLoading(false);
@@ -135,53 +134,48 @@ function App() {
   }, []);
 
   return (
-    <>
-  <div className="app-wrapper">
-    <video autoPlay muted loop playsInline className="bg-video">
-      <source src={video} type="video/mp4" />
-      Your browser does not support the video tag.
-    </video>
+    <div className="app-wrapper">
+      <video autoPlay muted loop playsInline className="bg-video">
+        <source src={video} type="video/mp4" />
+      </video>
 
-    <div className="container">
-      {/* Search Bar */}
-      <div className="input-container">
-        <input
-          type="text"
-          className="cityInput"
-          placeholder="Enter city name"
-          onChange={handleCity}
-          value={text}
-          onKeyDown={handleKeyDown}
-        />
-        <div className="search-icon" onClick={search}>
-          <img src={searchIcon} alt="Search" />
+      <div className="container">
+        <div className="input-container">
+          <input
+            type="text"
+            className="cityInput"
+            placeholder="Enter city name"
+            onChange={handleCity}
+            value={text}
+            onKeyDown={handleKeyDown}
+          />
+          <div className="search-icon" onClick={search}>
+            <img src={searchIcon} alt="Search" />
+          </div>
         </div>
+
+        {loading && <div className="loading-message">Loading...</div>}
+        {error && <div className="error-message">{error}</div>}
+        {cityNotFound && <div className="city-not-found">City Not Found</div>}
+
+        {!loading && !cityNotFound && !error && city && (
+          <WeatherDetails
+            icon={icon}
+            temp={temp}
+            city={city}
+            country={country}
+            lat={lat}
+            lon={lon}
+            humidity={humidity}
+            wind={wind}
+          />
+        )}
+
+        <p className="copyright">
+          Designed by: <span>KAMAL</span>
+        </p>
       </div>
-
-      {/* Loading / Error / Not Found */}
-      {loading && <div className="loading-message">Loading...</div>}
-      {error && <div className="error-message">{error}</div>}
-      {cityNotFound && <div className="city-not-found">City Not Found</div>}
-
-      {/* Weather Details */}
-      {!loading && !cityNotFound && !error && (
-        <WeatherDetails
-          icon={icon}
-          temp={temp}
-          city={city}
-          country={country}
-          lat={lat}
-          lon={lon}
-          humidity={humidity}
-          wind={wind}
-        />
-      )}
-
-      <p className="copyright">Designed by: <span>KAMAL</span></p>
     </div>
-  </div>
-</>
-
   );
 }
 
